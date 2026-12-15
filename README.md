@@ -21,7 +21,8 @@ finopsflow/
 │   └── models.py             # Z-score anomaly detection & spend forecasting
 ├── tests/
 │   ├── test_pipeline.py      # Data generation and ETL tests
-│   └── test_metrics.py       # Unit economics and allocation tests
+│   ├── test_metrics.py       # Unit economics and allocation tests
+│   └── test_models.py        # Anomaly and forecasting tests
 ├── app.py                    # 4-tab interactive Streamlit dashboard
 ├── requirements.txt
 └── README.md
@@ -45,5 +46,8 @@ pip install -r requirements.txt
 
 python src/generate_data.py --output-dir data/raw
 python src/etl.py --focus-csv data/raw/focus_billing_2026.csv --orders-csv data/raw/orders.csv --output-dir data/processed
+python src/models.py --focus-parquet data/processed/focus_billing_clean.parquet --output-dir data/processed
 streamlit run app.py
 ```
+
+The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import argparse
 from collections.abc import Iterable
+import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -196,3 +199,60 @@ def forecast_daily_spend(
         }
     )
     return forecast, metrics
+
+
+def run_models(
+    focus_parquet: str | Path,
+    output_dir: str | Path,
+    *,
+    horizon: int = 30,
+    holdout_days: int = 30,
+    window: int = 7,
+    threshold: float = 3.0,
+) -> tuple[Path, Path, Path]:
+    """Run anomaly detection and forecasting, writing results for reporting."""
+    focus = pd.read_parquet(focus_parquet)
+    anomalies = detect_cost_anomalies(focus, window=window, threshold=threshold)
+    forecast, metrics = forecast_daily_spend(
+        focus,
+        horizon=horizon,
+        holdout_days=holdout_days,
+        window=window,
+    )
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+    anomalies_path = output_path / "cost_anomalies.csv"
+    forecast_path = output_path / "spend_forecast.csv"
+    metrics_path = output_path / "forecast_metrics.json"
+    anomalies.to_csv(anomalies_path, index=False)
+    forecast.to_csv(forecast_path, index=False)
+    with metrics_path.open("w", encoding="utf-8") as metrics_file:
+        json.dump(metrics, metrics_file, indent=2, allow_nan=False)
+    return anomalies_path, forecast_path, metrics_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--focus-parquet", required=True)
+    parser.add_argument("--output-dir", default="data/processed")
+    parser.add_argument("--horizon", type=int, default=30)
+    parser.add_argument("--holdout-days", type=int, default=30)
+    parser.add_argument("--window", type=int, default=7)
+    parser.add_argument("--threshold", type=float, default=3.0)
+    args = parser.parse_args()
+    anomalies_path, forecast_path, metrics_path = run_models(
+        args.focus_parquet,
+        args.output_dir,
+        horizon=args.horizon,
+        holdout_days=args.holdout_days,
+        window=args.window,
+        threshold=args.threshold,
+    )
+    print(f"Wrote anomaly report to {anomalies_path}")
+    print(f"Wrote spend forecast to {forecast_path}")
+    print(f"Wrote forecast metrics to {metrics_path}")
+
+
+if __name__ == "__main__":
+    main()

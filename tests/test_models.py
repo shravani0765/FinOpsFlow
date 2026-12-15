@@ -1,8 +1,10 @@
 import unittest
+import json
+import tempfile
 
 import pandas as pd
 
-from src.models import detect_cost_anomalies, forecast_daily_spend
+from src.models import detect_cost_anomalies, forecast_daily_spend, run_models
 
 
 def _daily_focus(costs, sub_account="account-1", category="Usage"):
@@ -65,6 +67,31 @@ class ModelsTests(unittest.TestCase):
             forecast_daily_spend(focus, horizon=0)
         with self.assertRaises(ValueError):
             detect_cost_anomalies(focus, window=1)
+
+    def test_run_models_writes_anomalies_forecast_and_metrics(self):
+        focus = _daily_focus([10.0] * 19 + [100.0])
+        with tempfile.TemporaryDirectory() as output_dir:
+            parquet_path = f"{output_dir}/focus.parquet"
+            focus.to_parquet(parquet_path, index=False)
+
+            anomalies_path, forecast_path, metrics_path = run_models(
+                parquet_path,
+                output_dir,
+                horizon=4,
+                holdout_days=5,
+                window=3,
+            )
+
+            anomalies = pd.read_csv(anomalies_path)
+            forecast = pd.read_csv(forecast_path)
+            with open(metrics_path, encoding="utf-8") as metrics_file:
+                metrics = json.load(metrics_file)
+
+        self.assertEqual(len(anomalies), 1)
+        self.assertEqual(len(forecast), 4)
+        self.assertEqual(forecast["Date"].iloc[0], "2026-01-21 00:00:00+00:00")
+        self.assertIn("MAE", metrics)
+        self.assertTrue(pd.notna(metrics["ForecastAccuracyRate"]))
 
 
 if __name__ == "__main__":
