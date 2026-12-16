@@ -22,7 +22,8 @@ finopsflow/
 ├── tests/
 │   ├── test_pipeline.py      # Data generation and ETL tests
 │   ├── test_metrics.py       # Unit economics and allocation tests
-│   └── test_models.py        # Anomaly and forecasting tests
+│   ├── test_models.py        # Anomaly and forecasting tests
+│   └── test_dashboard.py     # Streamlit dashboard smoke test
 ├── app.py                    # 4-tab interactive Streamlit dashboard
 ├── requirements.txt
 └── README.md
@@ -51,3 +52,5 @@ streamlit run app.py
 ```
 
 The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
+
+The dashboard defaults to `data/processed`. To use another processed-data directory, set `FINOPSFLOW_DATA_DIR` before running Streamlit.
