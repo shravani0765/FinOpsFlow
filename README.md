@@ -54,3 +54,7 @@ streamlit run app.py
 The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
 
 The dashboard defaults to `data/processed`. To use another processed-data directory, set `FINOPSFLOW_DATA_DIR` before running Streamlit.
+
+## Project Report
+
+See [FinOpsFlow project report](docs/project_report.md) for objectives, data scope, pipeline stages, KPI definitions, validation coverage, limitations, and reproduction instructions.
