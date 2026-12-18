@@ -1,0 +1,81 @@
+"""Run the complete FinOpsFlow data and modeling pipeline."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from src.etl import run_etl
+from src.generate_data import generate_data
+from src.models import run_models
+
+
+def run_pipeline(
+    *,
+    year: int = 2026,
+    seed: int = 42,
+    raw_dir: str | Path = "data/raw",
+    processed_dir: str | Path = "data/processed",
+    horizon: int = 30,
+    holdout_days: int = 30,
+    window: int = 7,
+    threshold: float = 3.0,
+) -> dict[str, str]:
+    """Generate data, run ETL, and export model results."""
+    billing_path, orders_path = generate_data(raw_dir, year=year, seed=seed)
+
+    etl_passed = run_etl(
+        billing_path,
+        orders_path,
+        processed_dir,
+    )
+    if not etl_passed:
+        raise RuntimeError("FOCUS ETL validation failed.")
+
+    focus_parquet = Path(processed_dir) / "focus_billing_clean.parquet"
+    anomalies_path, forecast_path, metrics_path = run_models(
+        focus_parquet,
+        processed_dir,
+        horizon=horizon,
+        holdout_days=holdout_days,
+        window=window,
+        threshold=threshold,
+    )
+    return {
+        "billing_csv": str(billing_path),
+        "orders_csv": str(orders_path),
+        "focus_parquet": str(focus_parquet),
+        "anomalies_csv": str(anomalies_path),
+        "forecast_csv": str(forecast_path),
+        "forecast_metrics": str(metrics_path),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--year", type=int, default=2026)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--raw-dir", default="data/raw")
+    parser.add_argument("--processed-dir", default="data/processed")
+    parser.add_argument("--horizon", type=int, default=30)
+    parser.add_argument("--holdout-days", type=int, default=30)
+    parser.add_argument("--window", type=int, default=7)
+    parser.add_argument("--threshold", type=float, default=3.0)
+    args = parser.parse_args()
+
+    outputs = run_pipeline(
+        year=args.year,
+        seed=args.seed,
+        raw_dir=args.raw_dir,
+        processed_dir=args.processed_dir,
+        horizon=args.horizon,
+        holdout_days=args.holdout_days,
+        window=args.window,
+        threshold=args.threshold,
+    )
+    for name, path in outputs.items():
+        print(f"{name}: {path}")
+
+
+if __name__ == "__main__":
+    main()

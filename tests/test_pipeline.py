@@ -6,6 +6,7 @@ import pandas as pd
 
 from src.etl import clean_focus_data, run_etl, validate_focus_data
 from src.generate_data import generate_data
+from src.run_pipeline import run_pipeline
 
 
 class PipelineTests(unittest.TestCase):
@@ -71,6 +72,28 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(report["passed"].all())
         self.assertIn("tag_team", billing)
         self.assertEqual(len(orders), 365)
+
+    def test_complete_pipeline_exports_all_model_and_validation_outputs(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            outputs = run_pipeline(
+                year=2026,
+                seed=11,
+                raw_dir=Path(output_dir) / "raw",
+                processed_dir=Path(output_dir) / "processed",
+                horizon=5,
+                holdout_days=30,
+                window=7,
+            )
+
+            processed_dir = Path(output_dir) / "processed"
+            self.assertTrue(all(Path(path).is_file() for path in outputs.values()))
+            report = pd.read_csv(processed_dir / "validation_report.csv")
+            forecast = pd.read_csv(processed_dir / "spend_forecast.csv")
+            anomalies = pd.read_csv(processed_dir / "cost_anomalies.csv")
+
+        self.assertTrue(report["passed"].all())
+        self.assertEqual(len(forecast), 5)
+        self.assertIn("ZScore", anomalies.columns)
 
 
 if __name__ == "__main__":

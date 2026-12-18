@@ -51,6 +51,12 @@ python src/models.py --focus-parquet data/processed/focus_billing_clean.parquet 
 streamlit run app.py
 ```
 
+To run the complete synthetic pipeline in one command:
+
+```bash
+python src/run_pipeline.py --year 2026 --seed 42 --raw-dir data/raw --processed-dir data/processed
+```
+
 The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
 
 The dashboard defaults to `data/processed`. To use another processed-data directory, set `FINOPSFLOW_DATA_DIR` before running Streamlit.
