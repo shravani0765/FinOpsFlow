@@ -61,6 +61,8 @@ The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `for
 
 The dashboard defaults to `data/processed`. To use another processed-data directory, set `FINOPSFLOW_DATA_DIR` before running Streamlit.
 
+An executive JSON snapshot can be generated with `src/reporting.py` after the pipeline has produced cleaned data.
+
 ## Project Report
 
 See [FinOpsFlow project report](docs/project_report.md) for objectives, data scope, pipeline stages, KPI definitions, validation coverage, limitations, and reproduction instructions.
