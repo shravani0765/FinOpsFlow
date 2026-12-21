@@ -90,10 +90,15 @@ class PipelineTests(unittest.TestCase):
             report = pd.read_csv(processed_dir / "validation_report.csv")
             forecast = pd.read_csv(processed_dir / "spend_forecast.csv")
             anomalies = pd.read_csv(processed_dir / "cost_anomalies.csv")
+            executive_summary = pd.read_json(
+                processed_dir / "executive_summary.json",
+                typ="series",
+            )
 
         self.assertTrue(report["passed"].all())
         self.assertEqual(len(forecast), 5)
         self.assertIn("ZScore", anomalies.columns)
+        self.assertGreater(executive_summary["total_effective_cost"], 0)
 
 
 if __name__ == "__main__":

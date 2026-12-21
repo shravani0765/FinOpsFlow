@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
+
+import pandas as pd
 
 from src.etl import run_etl
 from src.generate_data import generate_data
 from src.models import run_models
+from src.reporting import export_executive_summary
 
 
 def run_pipeline(
@@ -41,6 +45,14 @@ def run_pipeline(
         window=window,
         threshold=threshold,
     )
+    with Path(metrics_path).open("r", encoding="utf-8") as metrics_file:
+        forecast_metrics = json.load(metrics_file)
+    summary_path = export_executive_summary(
+        pd.read_parquet(focus_parquet),
+        pd.read_parquet(Path(processed_dir) / "orders_clean.parquet"),
+        Path(processed_dir) / "executive_summary.json",
+        forecast_metrics,
+    )
     return {
         "billing_csv": str(billing_path),
         "orders_csv": str(orders_path),
@@ -48,6 +60,7 @@ def run_pipeline(
         "anomalies_csv": str(anomalies_path),
         "forecast_csv": str(forecast_path),
         "forecast_metrics": str(metrics_path),
+        "executive_summary": str(summary_path),
     }
 
 
