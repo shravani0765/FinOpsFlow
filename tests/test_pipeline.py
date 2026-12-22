@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+import hashlib
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -94,11 +96,20 @@ class PipelineTests(unittest.TestCase):
                 processed_dir / "executive_summary.json",
                 typ="series",
             )
+            manifest = json.loads(
+                (processed_dir / "pipeline_manifest.json").read_text(encoding="utf-8")
+            )
+            billing_artifact = manifest["artifacts"]["billing_csv"]
+            billing_checksum = hashlib.sha256(
+                Path(billing_artifact["path"]).read_bytes()
+            ).hexdigest()
 
         self.assertTrue(report["passed"].all())
         self.assertEqual(len(forecast), 5)
         self.assertIn("ZScore", anomalies.columns)
         self.assertGreater(executive_summary["total_effective_cost"], 0)
+        self.assertEqual(billing_checksum, billing_artifact["sha256"])
+        self.assertEqual(manifest["pipeline"]["seed"], 11)
 
 
 if __name__ == "__main__":

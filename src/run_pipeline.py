@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -53,7 +54,7 @@ def run_pipeline(
         Path(processed_dir) / "executive_summary.json",
         forecast_metrics,
     )
-    return {
+    outputs = {
         "billing_csv": str(billing_path),
         "orders_csv": str(orders_path),
         "focus_parquet": str(focus_parquet),
@@ -62,6 +63,31 @@ def run_pipeline(
         "forecast_metrics": str(metrics_path),
         "executive_summary": str(summary_path),
     }
+    manifest = {
+        "pipeline": {
+            "year": year,
+            "seed": seed,
+            "horizon": horizon,
+            "holdout_days": holdout_days,
+            "window": window,
+            "threshold": threshold,
+        },
+        "artifacts": {
+            name: {
+                "path": path,
+                "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+            }
+            for name, path in outputs.items()
+            if Path(path).is_file()
+        },
+    }
+    manifest_path = Path(processed_dir) / "pipeline_manifest.json"
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2),
+        encoding="utf-8",
+    )
+    outputs["manifest"] = str(manifest_path)
+    return outputs
 
 
 def main() -> None:

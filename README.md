@@ -59,6 +59,8 @@ python src/run_pipeline.py --year 2026 --seed 42 --raw-dir data/raw --processed-
 
 The pipeline also writes `executive_summary.json` with core unit economics,
 provider allocation, commitment utilization, anomaly, and forecast indicators.
+It also writes `pipeline_manifest.json` with pipeline parameters and SHA-256
+checksums for every generated artifact.
 
 The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
 
