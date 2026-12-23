@@ -71,3 +71,5 @@ An executive JSON snapshot can be generated with `src/reporting.py` after the pi
 ## Project Report
 
 See [FinOpsFlow project report](docs/project_report.md) for objectives, data scope, pipeline stages, KPI definitions, validation coverage, limitations, and reproduction instructions.
+
+See [presentation outline](docs/presentation_outline.md) for the Week 2 midpoint deck structure.
