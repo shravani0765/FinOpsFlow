@@ -39,6 +39,7 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(summary["provider_effective_cost"]["AWS"], 80.0)
         self.assertEqual(summary["commitment_utilization_percent"], 100.0)
         self.assertEqual(summary["forecast_metrics"]["MAPE"], 2.5)
+        self.assertGreaterEqual(len(summary["recommendations"]), 1)
 
     def test_export_executive_summary_writes_json(self):
         focus = pd.DataFrame(

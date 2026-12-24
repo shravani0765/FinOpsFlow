@@ -79,6 +79,25 @@ def build_executive_summary(
     commitment_utilization = (
         commitment_used / commitment_total * 100 if commitment_total > 0 else float("nan")
     )
+    recommendations: list[str] = []
+    if commitment_unused > 0:
+        recommendations.append(
+            "Review commitment purchasing and workload coverage for unused Savings Plan or Reservation cost."
+        )
+    if not provider.empty:
+        largest_provider = provider.iloc[0]
+        recommendations.append(
+            f"Prioritize spend optimization in {largest_provider['ServiceProviderName']} "
+            f"({largest_provider['SpendPercent']:.1f}% of effective cost)."
+        )
+    if anomalies is not None and not anomalies.empty:
+        recommendations.append(
+            f"Investigate {len(anomalies)} detected positive Usage cost anomaly period(s)."
+        )
+    if len(recommendations) == 0:
+        recommendations.append(
+            "Continue monitoring unit economics and maintain current commitment coverage."
+        )
 
     return {
         "total_effective_cost": round(total_effective_cost, 2),
@@ -101,6 +120,7 @@ def build_executive_summary(
         else None,
         "forecast_metrics": forecast_metrics or {},
         "observation_days": int(len(daily)),
+        "recommendations": recommendations,
     }
 
 
