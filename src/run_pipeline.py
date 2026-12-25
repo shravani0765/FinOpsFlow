@@ -12,7 +12,7 @@ import pandas as pd
 from src.etl import run_etl
 from src.generate_data import generate_data
 from src.models import run_models
-from src.reporting import export_executive_summary
+from src.reporting import build_monthly_trends, export_executive_summary
 
 
 def run_pipeline(
@@ -54,6 +54,11 @@ def run_pipeline(
         Path(processed_dir) / "executive_summary.json",
         forecast_metrics,
     )
+    monthly_trends_path = Path(processed_dir) / "monthly_trends.csv"
+    build_monthly_trends(pd.read_parquet(focus_parquet)).to_csv(
+        monthly_trends_path,
+        index=False,
+    )
     outputs = {
         "billing_csv": str(billing_path),
         "orders_csv": str(orders_path),
@@ -62,6 +67,7 @@ def run_pipeline(
         "forecast_csv": str(forecast_path),
         "forecast_metrics": str(metrics_path),
         "executive_summary": str(summary_path),
+        "monthly_trends": str(monthly_trends_path),
     }
     manifest = {
         "pipeline": {

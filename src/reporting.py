@@ -28,6 +28,42 @@ def _rounded_or_none(value: float, digits: int = 2) -> float | None:
     return round(float(value), digits)
 
 
+def build_monthly_trends(focus: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate effective and usage spend by UTC month."""
+    _require_columns(
+        focus,
+        {"ChargePeriodStart", "ChargeCategory", "EffectiveCost"},
+    )
+    charges = focus[
+        ["ChargePeriodStart", "ChargeCategory", "EffectiveCost"]
+    ].copy()
+    charges["Month"] = pd.to_datetime(
+        charges.pop("ChargePeriodStart"), utc=True, errors="coerce"
+    ).dt.tz_convert(None).dt.to_period("M").astype(str)
+    charges["EffectiveCost"] = pd.to_numeric(
+        charges["EffectiveCost"], errors="coerce"
+    ).fillna(0)
+    charges = charges.loc[charges["Month"].notna()]
+
+    monthly = (
+        charges.groupby("Month", as_index=False)["EffectiveCost"]
+        .sum()
+        .rename(columns={"EffectiveCost": "EffectiveCost"})
+    )
+    usage = (
+        charges.loc[charges["ChargeCategory"].eq("Usage")]
+        .groupby("Month", as_index=False)["EffectiveCost"]
+        .sum()
+        .rename(columns={"EffectiveCost": "UsageEffectiveCost"})
+    )
+    result = monthly.merge(usage, on="Month", how="left")
+    result["UsageEffectiveCost"] = result["UsageEffectiveCost"].fillna(0)
+    result["MonthOverMonthChangePercent"] = (
+        result["EffectiveCost"].pct_change(fill_method=None) * 100
+    )
+    return result.sort_values("Month", ignore_index=True)
+
+
 def build_executive_summary(
     focus: pd.DataFrame,
     orders: pd.DataFrame,

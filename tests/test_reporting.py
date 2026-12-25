@@ -5,10 +5,37 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.reporting import build_executive_summary, export_executive_summary
+from src.reporting import (
+    build_executive_summary,
+    build_monthly_trends,
+    export_executive_summary,
+)
 
 
 class ReportingTests(unittest.TestCase):
+    def test_build_monthly_trends_calculates_usage_and_change(self):
+        focus = pd.DataFrame(
+            {
+                "ChargePeriodStart": pd.to_datetime(
+                    [
+                        "2026-01-10T00:00:00Z",
+                        "2026-01-20T00:00:00Z",
+                        "2026-02-10T00:00:00Z",
+                    ],
+                    utc=True,
+                ),
+                "ChargeCategory": ["Usage", "Tax", "Usage"],
+                "EffectiveCost": [80.0, 20.0, 150.0],
+            }
+        )
+
+        trends = build_monthly_trends(focus).set_index("Month")
+
+        self.assertEqual(trends.loc["2026-01", "EffectiveCost"], 100.0)
+        self.assertEqual(trends.loc["2026-01", "UsageEffectiveCost"], 80.0)
+        self.assertTrue(pd.isna(trends.loc["2026-01", "MonthOverMonthChangePercent"]))
+        self.assertEqual(trends.loc["2026-02", "MonthOverMonthChangePercent"], 50.0)
+
     def test_build_executive_summary_aggregates_core_kpis(self):
         focus = pd.DataFrame(
             {
