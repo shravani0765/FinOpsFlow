@@ -77,3 +77,5 @@ See [FinOpsFlow project report](docs/project_report.md) for objectives, data sco
 See [presentation outline](docs/presentation_outline.md) for the Week 2 midpoint deck structure.
 
 See [50% midpoint checklist](docs/midpoint_completion.md) for completed Week 2 scope and remaining final-delivery items.
+
+See [Week 1 and Week 2 progress summary](docs/week1_week2_summary.md) for a concise milestone brief.
