@@ -113,7 +113,11 @@ def detect_cost_anomalies(
     )
 
 
-def _forecast_metrics(actual: pd.Series, predicted: pd.Series) -> dict[str, float]:
+def _forecast_metrics(
+    actual: pd.Series,
+    predicted: pd.Series,
+    interval_radius: float,
+) -> dict[str, float]:
     actual_values = actual.to_numpy(dtype=float)
     predicted_values = predicted.to_numpy(dtype=float)
     errors = predicted_values - actual_values
@@ -136,12 +140,18 @@ def _forecast_metrics(actual: pd.Series, predicted: pd.Series) -> dict[str, floa
         if forecast_total != 0
         else float("nan")
     )
+    interval_lower = np.maximum(0.0, predicted_values - interval_radius)
+    interval_upper = predicted_values + interval_radius
     return {
         "MAE": float(np.mean(absolute_errors)),
         "RMSE": float(np.sqrt(np.mean(np.square(errors)))),
         "MAPE": mape,
         "ForecastAccuracyRate": forecast_accuracy,
         "ForecastVariance": forecast_variance,
+        "HoldoutCalibrationCoverage": float(
+            np.mean((actual_values >= interval_lower) & (actual_values <= interval_upper))
+        ),
+        "HoldoutMeanIntervalWidth": float(np.mean(interval_upper - interval_lower)),
     }
 
 
@@ -186,7 +196,9 @@ def forecast_daily_spend(
         index=holdout_actual.index,
         name="ForecastedSpend",
     )
-    metrics = _forecast_metrics(holdout_actual, holdout_predictions)
+    holdout_errors = np.abs(holdout_actual.to_numpy() - holdout_predictions.to_numpy())
+    interval_radius = float(np.quantile(holdout_errors, 0.95, method="higher"))
+    metrics = _forecast_metrics(holdout_actual, holdout_predictions, interval_radius)
 
     next_dates = pd.date_range(
         daily.index[-1] + pd.Timedelta(days=1), periods=horizon, freq="D", tz="UTC"
@@ -196,6 +208,8 @@ def forecast_daily_spend(
         {
             "Date": next_dates,
             "ForecastedSpend": np.full(horizon, future_value),
+            "LowerBound": np.maximum(0.0, future_value - interval_radius),
+            "UpperBound": future_value + interval_radius,
         }
     )
     return forecast, metrics

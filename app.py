@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from src.etl import tag_coverage_percent
@@ -244,7 +245,7 @@ with forecast_tab:
     except ValueError as error:
         st.warning(f"Forecast unavailable: {error}")
     else:
-        metric_columns = st.columns(5)
+        metric_columns = st.columns(7)
         metric_columns[0].metric("MAE", _currency(forecast_metrics["MAE"]))
         metric_columns[1].metric("RMSE", _currency(forecast_metrics["RMSE"]))
         metric_columns[2].metric(
@@ -263,6 +264,16 @@ with forecast_tab:
             if pd.notna(forecast_metrics["ForecastVariance"])
             else "N/A",
         )
+        metric_columns[5].metric(
+            "Holdout Calibration Coverage",
+            f"{forecast_metrics['HoldoutCalibrationCoverage']:.1%}"
+            if pd.notna(forecast_metrics["HoldoutCalibrationCoverage"])
+            else "N/A",
+        )
+        metric_columns[6].metric(
+            "Mean Interval Width",
+            _currency(forecast_metrics["HoldoutMeanIntervalWidth"]),
+        )
 
         recent_spend = (
             focus.loc[focus["ChargeCategory"].eq("Usage")]
@@ -277,21 +288,49 @@ with forecast_tab:
             .tail(90)
             .rename(columns={"EffectiveCost": "Spend"})
         )
-        chart_data = pd.concat(
-            [
-                recent_spend.assign(Series="Actual Usage Spend"),
-                forecast.rename(columns={"ForecastedSpend": "Spend"}).assign(
-                    Series="Forecast"
-                ),
-            ],
-            ignore_index=True,
+        forecast_chart = go.Figure()
+        forecast_chart.add_trace(
+            go.Scatter(
+                x=recent_spend["Date"],
+                y=recent_spend["Spend"],
+                name="Actual Usage Spend",
+                mode="lines",
+            )
         )
-        forecast_chart = px.line(
-            chart_data,
-            x="Date",
-            y="Spend",
-            color="Series",
-            labels={"Spend": "Effective cost ($)", "Date": "Charge date"},
+        forecast_chart.add_trace(
+            go.Scatter(
+                x=forecast["Date"],
+                y=forecast["UpperBound"],
+                name="95% empirical forecast band",
+                mode="lines",
+                line={"width": 0},
+                showlegend=True,
+            )
+        )
+        forecast_chart.add_trace(
+            go.Scatter(
+                x=forecast["Date"],
+                y=forecast["LowerBound"],
+                name="Holdout error range",
+                mode="lines",
+                line={"width": 0},
+                fill="tonexty",
+                fillcolor="rgba(0, 150, 200, 0.18)",
+                showlegend=False,
+            )
+        )
+        forecast_chart.add_trace(
+            go.Scatter(
+                x=forecast["Date"],
+                y=forecast["ForecastedSpend"],
+                name="Forecast",
+                mode="lines",
+                line={"color": "#007ea8"},
+            )
+        )
+        forecast_chart.update_layout(
+            xaxis_title="Charge date",
+            yaxis_title="Effective cost ($)",
             title="Recent Actual and Forecast Usage Spend",
         )
         st.plotly_chart(forecast_chart, use_container_width=True)

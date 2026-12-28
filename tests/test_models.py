@@ -45,6 +45,8 @@ class ModelsTests(unittest.TestCase):
 
         self.assertEqual(len(forecast), 3)
         self.assertEqual(forecast["ForecastedSpend"].tolist(), [10.0] * 3)
+        self.assertEqual(forecast["LowerBound"].tolist(), [10.0] * 3)
+        self.assertEqual(forecast["UpperBound"].tolist(), [10.0] * 3)
         self.assertEqual(
             forecast["Date"].tolist(),
             list(pd.date_range("2026-01-21", periods=3, freq="D", tz="UTC")),
@@ -54,14 +56,26 @@ class ModelsTests(unittest.TestCase):
         self.assertEqual(metrics["MAPE"], 0.0)
         self.assertEqual(metrics["ForecastAccuracyRate"], 1.0)
         self.assertEqual(metrics["ForecastVariance"], 0.0)
+        self.assertEqual(metrics["HoldoutCalibrationCoverage"], 1.0)
+        self.assertEqual(metrics["HoldoutMeanIntervalWidth"], 0.0)
 
     def test_forecast_metrics_capture_error_and_input_guards(self):
         focus = _daily_focus([10.0] * 14 + [20.0] * 6)
-        _, metrics = forecast_daily_spend(
+        forecast, metrics = forecast_daily_spend(
             focus, horizon=1, holdout_days=6, window=2
         )
         self.assertGreater(metrics["MAE"], 0.0)
         self.assertGreater(metrics["RMSE"], 0.0)
+        self.assertGreater(metrics["HoldoutMeanIntervalWidth"], 0.0)
+        self.assertGreaterEqual(forecast.iloc[0]["LowerBound"], 0.0)
+        self.assertLessEqual(
+            forecast.iloc[0]["LowerBound"],
+            forecast.iloc[0]["ForecastedSpend"],
+        )
+        self.assertGreaterEqual(
+            forecast.iloc[0]["UpperBound"],
+            forecast.iloc[0]["ForecastedSpend"],
+        )
 
         with self.assertRaises(ValueError):
             forecast_daily_spend(focus, horizon=0)
@@ -89,6 +103,8 @@ class ModelsTests(unittest.TestCase):
 
         self.assertEqual(len(anomalies), 1)
         self.assertEqual(len(forecast), 4)
+        self.assertTrue((forecast["LowerBound"] <= forecast["ForecastedSpend"]).all())
+        self.assertTrue((forecast["UpperBound"] >= forecast["ForecastedSpend"]).all())
         self.assertEqual(forecast["Date"].iloc[0], "2026-01-21 00:00:00+00:00")
         self.assertIn("MAE", metrics)
         self.assertTrue(pd.notna(metrics["ForecastAccuracyRate"]))

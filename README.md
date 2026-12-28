@@ -34,7 +34,7 @@ finopsflow/
 1. **Data Generation / Ingestion (`src/generate_data.py`):** Produces a 365-day FOCUS-conformant multi-cloud billing dataset and paired daily business orders, with realistic commitment amortization, an August 15 fleet downsizing (unused Savings Plan capacity), and a 5-day September S3 replication spike.
 2. **ETL & Validation (`src/etl.py`):** Normalizes empty strings to `NULL`, parses UTC timestamps and JSON `Tags`, runs 9 automated FOCUS accounting validation checks, and computes Tag Coverage %.
 3. **FinOps & Unit Economics Engine (`src/metrics.py`):** Calculates Cost per 1,000 Orders (on `EffectiveCost` and `Usage`-only `EffectiveCost`), `Used` vs. `Unused` commitment waste, resource efficiency metrics (Cost per GB Stored, Cost per 1M Tokens), and multi-cloud spend breakdowns.
-4. **Modeling (`src/models.py`):** Detects positive Usage spend anomalies against the preceding 7-day baseline (`z >= 3`) by subaccount. Forecasts daily Usage EffectiveCost using a trailing-mean baseline and reports walk-forward MAE, RMSE, MAPE, Forecast Accuracy Rate, and signed Forecast Variance.
+4. **Modeling (`src/models.py`):** Detects positive Usage spend anomalies against the preceding 7-day baseline (`z >= 3`) by subaccount. Forecasts daily Usage EffectiveCost using a trailing-mean baseline, derives an empirical interval from walk-forward holdout errors, and reports MAE, RMSE, MAPE, Forecast Accuracy Rate, Forecast Variance, interval coverage, and mean interval width.
 5. **Interactive Dashboard (`app.py`):** 4-tab Streamlit UI for Executive Unit Economics, Multi-Cloud Allocation & Tag Governance, Anomaly & Waste Tracking, and Forecasting.
 
 ## Quick Start
@@ -64,7 +64,7 @@ checksums for every generated artifact.
 It also exports monthly effective-cost and Usage-effective-cost trends in
 `monthly_trends.csv`, including month-over-month percentage change.
 
-The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
+The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Forecast rows include non-negative lower and upper empirical bounds calibrated from absolute walk-forward holdout errors; these are indicative ranges, not formal guarantees. Metrics include holdout calibration coverage and interval width. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
 
 The dashboard defaults to `data/processed`. To use another processed-data directory, set `FINOPSFLOW_DATA_DIR` before running Streamlit.
 
