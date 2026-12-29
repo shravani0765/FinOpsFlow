@@ -12,6 +12,7 @@ import streamlit as st
 
 from src.etl import tag_coverage_percent
 from src.metrics import (
+    analyze_commitment_scenarios,
     calculate_commitment_utilization,
     calculate_cost_per_resource_unit,
     calculate_daily_unit_economics,
@@ -232,6 +233,25 @@ with anomaly_tab:
     else:
         st.dataframe(
             commitment_usage.sort_values("WastePercent", ascending=False),
+            use_container_width=True,
+            hide_index=True,
+        )
+        st.subheader("Commitment sizing scenario")
+        target_utilization = st.slider(
+            "Target commitment utilization (%)",
+            min_value=50,
+            max_value=100,
+            value=85,
+        )
+        st.caption(
+            "Directional estimate based on observed amortized cost; not a cloud-provider quote."
+        )
+        scenarios = analyze_commitment_scenarios(
+            selected_focus,
+            target_utilization_percent=float(target_utilization),
+        )
+        st.dataframe(
+            scenarios.sort_values("PotentialUnusedCostReduction", ascending=False),
             use_container_width=True,
             hide_index=True,
         )

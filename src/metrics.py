@@ -114,6 +114,47 @@ def calculate_commitment_utilization(focus: pd.DataFrame) -> pd.DataFrame:
     return costs.reset_index()
 
 
+def analyze_commitment_scenarios(
+    focus: pd.DataFrame,
+    *,
+    target_utilization_percent: float = 85.0,
+) -> pd.DataFrame:
+    """Estimate capacity and cost scenarios from observed commitment use.
+
+    The recommendation scales observed used and unused commitment cost to a
+    requested utilization target. It is a directional estimate based on
+    historical amortized cost, not a cloud-provider purchase quote.
+    """
+    if not 0 < target_utilization_percent <= 100:
+        raise ValueError("target_utilization_percent must be greater than 0 and at most 100.")
+
+    utilization = calculate_commitment_utilization(focus)
+    if utilization.empty:
+        return utilization.assign(
+            TargetUtilizationPercent=pd.Series(dtype=float),
+            RecommendedCommitmentCost=pd.Series(dtype=float),
+            PotentialUnusedCostReduction=pd.Series(dtype=float),
+            ScenarioStatus=pd.Series(dtype=str),
+        )
+
+    target_fraction = target_utilization_percent / 100
+    utilization["TargetUtilizationPercent"] = target_utilization_percent
+    utilization["RecommendedCommitmentCost"] = (
+        utilization["UsedEffectiveCost"] / target_fraction
+    )
+    utilization["PotentialUnusedCostReduction"] = (
+        utilization["UnusedEffectiveCost"]
+        - utilization["RecommendedCommitmentCost"]
+        * (1 - target_fraction)
+    ).clip(lower=0)
+    utilization["ScenarioStatus"] = np.where(
+        utilization["UtilizationPercent"] < target_utilization_percent,
+        "Review downsizing",
+        "At or above target",
+    )
+    return utilization
+
+
 def calculate_provider_allocation(focus: pd.DataFrame) -> pd.DataFrame:
     """Return effective spend and share by cloud provider."""
     _require_columns(focus, {"ServiceProviderName", "EffectiveCost"})

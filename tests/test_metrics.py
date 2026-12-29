@@ -3,6 +3,7 @@ import unittest
 import pandas as pd
 
 from src.metrics import (
+    analyze_commitment_scenarios,
     calculate_commitment_utilization,
     calculate_cost_per_resource_unit,
     calculate_daily_unit_economics,
@@ -80,6 +81,29 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(utilization.loc["sp-2", "UtilizationPercent"], 100.0)
         self.assertAlmostEqual(allocation["SpendPercent"].sum(), 100.0)
         self.assertEqual(allocation.loc["AWS", "EffectiveCost"], 100.0)
+
+    def test_commitment_scenarios_estimate_capacity_and_validate_target(self):
+        focus = pd.DataFrame(
+            {
+                "CommitmentDiscountId": ["sp-1", "sp-1", "sp-2", "sp-2"],
+                "CommitmentDiscountStatus": ["Used", "Unused", "Used", "Unused"],
+                "EffectiveCost": [70.0, 30.0, 95.0, 5.0],
+            }
+        )
+
+        scenarios = analyze_commitment_scenarios(focus).set_index(
+            "CommitmentDiscountId"
+        )
+
+        self.assertAlmostEqual(scenarios.loc["sp-1", "RecommendedCommitmentCost"], 70 / 0.85)
+        self.assertAlmostEqual(
+            scenarios.loc["sp-1", "PotentialUnusedCostReduction"],
+            30 - (70 / 0.85 * 0.15),
+        )
+        self.assertEqual(scenarios.loc["sp-1", "ScenarioStatus"], "Review downsizing")
+        self.assertEqual(scenarios.loc["sp-2", "ScenarioStatus"], "At or above target")
+        with self.assertRaises(ValueError):
+            analyze_commitment_scenarios(focus, target_utilization_percent=0)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ finopsflow/
 
 1. **Data Generation / Ingestion (`src/generate_data.py`):** Produces a 365-day FOCUS-conformant multi-cloud billing dataset and paired daily business orders, with realistic commitment amortization, an August 15 fleet downsizing (unused Savings Plan capacity), and a 5-day September S3 replication spike.
 2. **ETL & Validation (`src/etl.py`):** Normalizes empty strings to `NULL`, parses UTC timestamps and JSON `Tags`, runs 9 automated FOCUS accounting validation checks, and computes Tag Coverage %.
-3. **FinOps & Unit Economics Engine (`src/metrics.py`):** Calculates Cost per 1,000 Orders (on `EffectiveCost` and `Usage`-only `EffectiveCost`), `Used` vs. `Unused` commitment waste, resource efficiency metrics (Cost per GB Stored, Cost per 1M Tokens), and multi-cloud spend breakdowns.
+3. **FinOps & Unit Economics Engine (`src/metrics.py`):** Calculates Cost per 1,000 Orders (on `EffectiveCost` and `Usage`-only `EffectiveCost`), `Used` vs. `Unused` commitment waste, utilization-target commitment sizing scenarios, resource efficiency metrics (Cost per GB Stored, Cost per 1M Tokens), and multi-cloud spend breakdowns.
 4. **Modeling (`src/models.py`):** Detects positive Usage spend anomalies against the preceding 7-day baseline (`z >= 3`) by subaccount. Forecasts daily Usage EffectiveCost using a trailing-mean baseline, derives an empirical interval from walk-forward holdout errors, and reports MAE, RMSE, MAPE, Forecast Accuracy Rate, Forecast Variance, interval coverage, and mean interval width.
 5. **Interactive Dashboard (`app.py`):** 4-tab Streamlit UI for Executive Unit Economics, Multi-Cloud Allocation & Tag Governance, Anomaly & Waste Tracking, and Forecasting.
 
