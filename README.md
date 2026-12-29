@@ -64,6 +64,12 @@ checksums for every generated artifact.
 It also exports monthly effective-cost and Usage-effective-cost trends in
 `monthly_trends.csv`, including month-over-month percentage change.
 
+Validate output checksums and core ETL, forecast, and report files with:
+
+```bash
+python src/verify_outputs.py --manifest data/processed/pipeline_manifest.json
+```
+
 The modeling command writes `cost_anomalies.csv`, `spend_forecast.csv`, and `forecast_metrics.json` to the selected output directory. Forecast rows include non-negative lower and upper empirical bounds calibrated from absolute walk-forward holdout errors; these are indicative ranges, not formal guarantees. Metrics include holdout calibration coverage and interval width. Set `--horizon`, `--holdout-days`, `--window`, and `--threshold` to adjust the forecast horizon and rolling-baseline evaluation.
 
 The dashboard defaults to `data/processed`. To use another processed-data directory, set `FINOPSFLOW_DATA_DIR` before running Streamlit.

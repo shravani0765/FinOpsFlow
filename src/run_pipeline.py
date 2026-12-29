@@ -63,6 +63,7 @@ def run_pipeline(
         "billing_csv": str(billing_path),
         "orders_csv": str(orders_path),
         "focus_parquet": str(focus_parquet),
+        "validation_report": str(Path(processed_dir) / "validation_report.csv"),
         "anomalies_csv": str(anomalies_path),
         "forecast_csv": str(forecast_path),
         "forecast_metrics": str(metrics_path),

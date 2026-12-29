@@ -9,6 +9,7 @@ import pandas as pd
 from src.etl import clean_focus_data, run_etl, validate_focus_data
 from src.generate_data import generate_data
 from src.run_pipeline import run_pipeline
+from src.verify_outputs import verify_outputs
 
 
 class PipelineTests(unittest.TestCase):
@@ -97,6 +98,7 @@ class PipelineTests(unittest.TestCase):
                 typ="series",
             )
             monthly_trends = pd.read_csv(processed_dir / "monthly_trends.csv")
+            verification = verify_outputs(processed_dir / "pipeline_manifest.json")
             manifest = json.loads(
                 (processed_dir / "pipeline_manifest.json").read_text(encoding="utf-8")
             )
@@ -110,8 +112,30 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("ZScore", anomalies.columns)
         self.assertGreater(executive_summary["total_effective_cost"], 0)
         self.assertGreater(len(monthly_trends), 0)
+        self.assertTrue(verification["passed"], verification["errors"])
         self.assertEqual(billing_checksum, billing_artifact["sha256"])
         self.assertEqual(manifest["pipeline"]["seed"], 11)
+
+    def test_artifact_verifier_detects_checksum_mismatch(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            outputs = run_pipeline(
+                year=2026,
+                seed=12,
+                raw_dir=Path(output_dir) / "raw",
+                processed_dir=Path(output_dir) / "processed",
+                horizon=3,
+                holdout_days=30,
+            )
+            manifest_path = Path(outputs["manifest"])
+            valid_result = verify_outputs(manifest_path)
+            Path(outputs["forecast_csv"]).write_text("modified", encoding="utf-8")
+            changed_result = verify_outputs(manifest_path)
+
+        self.assertTrue(valid_result["passed"], valid_result["errors"])
+        self.assertFalse(changed_result["passed"])
+        self.assertTrue(
+            any("forecast_csv: SHA-256 checksum mismatch" in error for error in changed_result["errors"])
+        )
 
 
 if __name__ == "__main__":
