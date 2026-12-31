@@ -94,6 +94,12 @@ def verify_outputs(manifest_path: str | Path) -> dict[str, Any]:
         ):
             errors.append("executive_summary: recommendations list missing")
 
+    findings_path = artifact_paths.get("analysis_findings")
+    if findings_path is None or not findings_path.is_file():
+        errors.append("analysis_findings: required artifact missing from manifest or disk")
+    elif findings_path.stat().st_size == 0:
+        errors.append("analysis_findings: report is empty")
+
     return {
         "passed": not errors,
         "checked_artifacts": checked_artifacts,

@@ -12,7 +12,11 @@ import pandas as pd
 from src.etl import run_etl
 from src.generate_data import generate_data
 from src.models import run_models
-from src.reporting import build_monthly_trends, export_executive_summary
+from src.reporting import (
+    build_monthly_trends,
+    export_analysis_findings,
+    export_executive_summary,
+)
 
 
 def run_pipeline(
@@ -48,16 +52,27 @@ def run_pipeline(
     )
     with Path(metrics_path).open("r", encoding="utf-8") as metrics_file:
         forecast_metrics = json.load(metrics_file)
+    focus_data = pd.read_parquet(focus_parquet)
+    orders_data = pd.read_parquet(Path(processed_dir) / "orders_clean.parquet")
     summary_path = export_executive_summary(
-        pd.read_parquet(focus_parquet),
-        pd.read_parquet(Path(processed_dir) / "orders_clean.parquet"),
+        focus_data,
+        orders_data,
         Path(processed_dir) / "executive_summary.json",
         forecast_metrics,
     )
     monthly_trends_path = Path(processed_dir) / "monthly_trends.csv"
-    build_monthly_trends(pd.read_parquet(focus_parquet)).to_csv(
+    monthly_trends = build_monthly_trends(focus_data)
+    monthly_trends.to_csv(
         monthly_trends_path,
         index=False,
+    )
+    findings_path = export_analysis_findings(
+        focus_data,
+        orders_data,
+        pd.read_csv(anomalies_path),
+        pd.read_csv(forecast_path),
+        forecast_metrics,
+        Path(processed_dir) / "analysis_findings.md",
     )
     outputs = {
         "billing_csv": str(billing_path),
@@ -69,6 +84,7 @@ def run_pipeline(
         "forecast_metrics": str(metrics_path),
         "executive_summary": str(summary_path),
         "monthly_trends": str(monthly_trends_path),
+        "analysis_findings": str(findings_path),
     }
     manifest = {
         "pipeline": {

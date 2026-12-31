@@ -98,6 +98,7 @@ class PipelineTests(unittest.TestCase):
                 typ="series",
             )
             monthly_trends = pd.read_csv(processed_dir / "monthly_trends.csv")
+            findings = Path(outputs["analysis_findings"]).read_text(encoding="utf-8")
             verification = verify_outputs(processed_dir / "pipeline_manifest.json")
             manifest = json.loads(
                 (processed_dir / "pipeline_manifest.json").read_text(encoding="utf-8")
@@ -112,6 +113,9 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("ZScore", anomalies.columns)
         self.assertGreater(executive_summary["total_effective_cost"], 0)
         self.assertGreater(len(monthly_trends), 0)
+        self.assertIn("# FinOpsFlow Analysis Findings", findings)
+        self.assertIn("synthetic", findings)
+        self.assertIn("## Forecast Evaluation", findings)
         self.assertTrue(verification["passed"], verification["errors"])
         self.assertEqual(billing_checksum, billing_artifact["sha256"])
         self.assertEqual(manifest["pipeline"]["seed"], 11)

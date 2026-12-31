@@ -173,3 +173,154 @@ def export_executive_summary(
     with path.open("w", encoding="utf-8") as summary_file:
         json.dump(summary, summary_file, indent=2, allow_nan=False)
     return path
+
+
+def export_analysis_findings(
+    focus: pd.DataFrame,
+    orders: pd.DataFrame,
+    anomalies: pd.DataFrame,
+    forecast: pd.DataFrame,
+    forecast_metrics: dict[str, Any],
+    output_path: str | Path,
+) -> Path:
+    """Create a concise Markdown report from the actual pipeline outputs."""
+    summary = build_executive_summary(focus, orders, forecast_metrics)
+    monthly = build_monthly_trends(focus)
+    commitments = calculate_commitment_utilization(focus)
+    start_date = pd.to_datetime(focus["ChargePeriodStart"], utc=True, errors="coerce").min()
+    end_date = pd.to_datetime(focus["ChargePeriodEnd"], utc=True, errors="coerce").max()
+
+    lines = [
+        "# FinOpsFlow Analysis Findings",
+        "",
+        "> Generated from the pipeline outputs. The included dataset is synthetic.",
+        "",
+        "## Scope",
+        "",
+        f"- Charge period: {start_date:%Y-%m-%d} through {end_date:%Y-%m-%d}",
+        f"- Billing records: {len(focus):,}",
+        f"- Order records: {len(orders):,}",
+        "",
+        "## Executive Metrics",
+        "",
+        f"- Total EffectiveCost: ${summary['total_effective_cost']:,.2f}",
+        f"- Usage EffectiveCost: ${summary['total_usage_effective_cost']:,.2f}",
+        f"- Orders: {summary['total_orders']:,}",
+        f"- Cost per 1,000 orders: {_format_currency(summary['cost_per_1000_orders'])}",
+        f"- Usage cost per 1,000 orders: {_format_currency(summary['usage_cost_per_1000_orders'])}",
+        f"- Commitment utilization: {_format_percent(summary['commitment_utilization_percent'])}",
+        f"- Detected anomaly periods: {summary['anomaly_count']}",
+        "",
+        "## Provider Allocation",
+        "",
+        "| Provider | EffectiveCost | Spend share |",
+        "| --- | ---: | ---: |",
+    ]
+    for provider, cost in summary["provider_effective_cost"].items():
+        share = summary["provider_spend_share_percent"].get(provider)
+        lines.append(f"| {provider} | ${cost:,.2f} | {_format_percent(share)} |")
+
+    lines.extend(["", "## Monthly Spend Trend", ""])
+    if monthly.empty:
+        lines.append("No valid monthly billing records were available.")
+    else:
+        lines.extend(
+            [
+                "| Month | EffectiveCost | Usage EffectiveCost | Change |",
+                "| --- | ---: | ---: | ---: |",
+            ]
+        )
+        for _, row in monthly.iterrows():
+            lines.append(
+                f"| {row['Month']} | ${row['EffectiveCost']:,.2f} | "
+                f"${row['UsageEffectiveCost']:,.2f} | "
+                f"{_format_percent(row['MonthOverMonthChangePercent'])} |"
+            )
+
+    lines.extend(["", "## Commitment Utilization", ""])
+    if commitments.empty:
+        lines.append("No used/unused commitment records were available.")
+    else:
+        lines.extend(
+            [
+                "| Commitment | Used cost | Unused cost | Utilization |",
+                "| --- | ---: | ---: | ---: |",
+            ]
+        )
+        for _, row in commitments.sort_values("UnusedEffectiveCost", ascending=False).iterrows():
+            lines.append(
+                f"| {row['CommitmentDiscountId']} | "
+                f"${row['UsedEffectiveCost']:,.2f} | "
+                f"${row['UnusedEffectiveCost']:,.2f} | "
+                f"{_format_percent(row['UtilizationPercent'])} |"
+            )
+
+    lines.extend(["", "## Detected Anomalies", ""])
+    if anomalies.empty:
+        lines.append("No positive Usage cost anomalies were detected.")
+    else:
+        lines.extend(
+            [
+                "| Date | Subaccount | Usage cost | Baseline mean | Z-score |",
+                "| --- | --- | ---: | ---: | ---: |",
+            ]
+        )
+        for _, row in anomalies.sort_values("ZScore", ascending=False).head(10).iterrows():
+            date = pd.Timestamp(row["Date"]).strftime("%Y-%m-%d")
+            lines.append(
+                f"| {date} | {row['SubAccountId']} | "
+                f"${row['UsageEffectiveCost']:,.2f} | "
+                f"${row['BaselineMean']:,.2f} | {row['ZScore']:.2f} |"
+            )
+        if len(anomalies) > 10:
+            lines.append(f"\nShowing the 10 highest-ranked anomalies of {len(anomalies)}.")
+
+    lines.extend(["", "## Forecast Evaluation", ""])
+    for metric in ("MAE", "RMSE"):
+        lines.append(f"- {metric}: {_format_currency(forecast_metrics.get(metric))}")
+    for metric in ("MAPE",):
+        lines.append(f"- {metric}: {_format_percent(forecast_metrics.get(metric))}")
+    for metric in (
+        "ForecastAccuracyRate",
+        "ForecastVariance",
+        "HoldoutCalibrationCoverage",
+    ):
+        lines.append(
+            f"- {metric}: {_format_fraction_percent(forecast_metrics.get(metric))}"
+        )
+    if not forecast.empty:
+        lines.append(
+            f"- Forecast dates: {pd.Timestamp(forecast['Date'].min()):%Y-%m-%d} "
+            f"through {pd.Timestamp(forecast['Date'].max()):%Y-%m-%d}"
+        )
+
+    lines.extend(["", "## Recommendations", ""])
+    lines.extend(f"- {recommendation}" for recommendation in summary["recommendations"])
+    lines.extend(
+        [
+            "",
+            "## Interpretation Notes",
+            "",
+            "- Findings describe the generated synthetic dataset and should not be presented as actual cloud invoices.",
+            "- Forecast intervals are empirical ranges derived from walk-forward holdout errors, not formal guarantees.",
+            "- Commitment sizing recommendations are directional and are not cloud-provider purchase quotes.",
+            "",
+        ]
+    )
+
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def _format_currency(value: Any) -> str:
+    return f"${float(value):,.2f}" if value is not None and pd.notna(value) else "N/A"
+
+
+def _format_percent(value: Any) -> str:
+    return f"{float(value):.2f}%" if value is not None and pd.notna(value) else "N/A"
+
+
+def _format_fraction_percent(value: Any) -> str:
+    return f"{float(value) * 100:.2f}%" if value is not None and pd.notna(value) else "N/A"

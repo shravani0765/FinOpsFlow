@@ -63,6 +63,9 @@ It also writes `pipeline_manifest.json` with pipeline parameters and SHA-256
 checksums for every generated artifact.
 It also exports monthly effective-cost and Usage-effective-cost trends in
 `monthly_trends.csv`, including month-over-month percentage change.
+The run also generates `analysis_findings.md`, a data-backed summary of the
+selected dataset's actual cost, allocation, commitment, anomaly, and forecast
+results. It clearly labels findings as synthetic when generated data is used.
 
 Validate output checksums and core ETL, forecast, and report files with:
 
