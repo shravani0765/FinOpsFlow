@@ -1,5 +1,7 @@
 # FinOpsFlow: Cloud Cost Intelligence & Unit Economics Engine
 
+![Tests](https://github.com/shravani0765/FinOpsFlow/actions/workflows/tests.yml/badge.svg)
+
 ## Overview
 
 FinOpsFlow is a multi-cloud financial analytics and unit economics platform built on the **FinOps Open Cost and Usage Specification (FOCUS)**. It ingests normalized cloud billing data across AWS, Microsoft Azure, and Google Cloud, pairs amortized spend with business demand telemetry (`orders.csv`), detects cost anomalies, evaluates spend forecasts, and surfaces optimization insights in an interactive Streamlit dashboard.
