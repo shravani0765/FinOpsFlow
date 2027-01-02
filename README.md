@@ -69,6 +69,10 @@ The run also generates `analysis_findings.md`, a data-backed summary of the
 selected dataset's actual cost, allocation, commitment, anomaly, and forecast
 results. It clearly labels findings as synthetic when generated data is used.
 
+After writing the manifest, the pipeline verifies the available artifacts and
+raises an error instead of reporting success when checksums or core report
+content are invalid.
+
 Validate output checksums and core ETL, forecast, and report files with:
 
 ```bash

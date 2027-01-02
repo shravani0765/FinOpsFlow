@@ -6,6 +6,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import pandas as pd
 
@@ -17,6 +22,7 @@ from src.reporting import (
     export_analysis_findings,
     export_executive_summary,
 )
+from src.verify_outputs import verify_outputs
 
 
 def run_pipeline(
@@ -110,6 +116,12 @@ def run_pipeline(
         encoding="utf-8",
     )
     outputs["manifest"] = str(manifest_path)
+    verification = verify_outputs(manifest_path)
+    if not verification["passed"]:
+        raise RuntimeError(
+            "Pipeline outputs failed verification: "
+            + "; ".join(verification["errors"])
+        )
     return outputs
 
 
